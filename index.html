@@ -680,7 +680,7 @@ body.nav-active::after{display:none}
     <div class="field"><label>Durak adı *</label><input id="stopName" placeholder="Örn. Bursa Depo"></div>
     <div class="field"><label>Adres / açıklama</label><textarea id="stopAddress" rows="3" placeholder="İsteğe bağlı"></textarea></div>
     <div class="field"><label>Enlem</label><input id="stopLat" type="number" step="any"></div>
-    <div class="field"><label>Boylam</label><input id="stopLng" type="number" step="any"></div><div class="field"><label>İrtibat kişisi</label><input id="stopContactName" placeholder="Ad Soyad"></div><div class="field"><label>Telefon</label><input id="stopContactPhone" type="tel" placeholder="05xx xxx xx xx"></div><div class="field"><label>Teslimat notu</label><textarea id="stopNote" rows="2" placeholder="Teslimatla ilgili not..."></textarea></div>
+    <div class="field"><label>Boylam</label><input id="stopLng" type="number" step="any"></div><div class="field rd-current-location-field"><button id="useCurrentStopLocationBtn" type="button" class="rd-current-location-btn" onclick="useCurrentLocationForStop()">◎ Mevcut konumu kullan</button><small class="muted">Telefonun GPS konumunu bu durağın konumu olarak kullanır.</small></div><div class="field"><label>İrtibat kişisi</label><input id="stopContactName" placeholder="Ad Soyad"></div><div class="field"><label>Telefon</label><input id="stopContactPhone" type="tel" placeholder="05xx xxx xx xx"></div><div class="field"><label>Teslimat notu</label><textarea id="stopNote" rows="2" placeholder="Teslimatla ilgili not..."></textarea></div>
     <div class="rd-modal-save-row"><button type="button" class="rd-cancel-action" onclick="cancelStopModal()">Vazgeç</button><button class="btn primary" onclick="saveStop()">Kaydet</button></div>
    </div>
    <div><div id="stopPickerMap" style="height:360px;border-radius:12px;overflow:hidden"></div><p class="muted" style="margin-bottom:0">Haritada bir noktaya tıklayarak konum seçin. Üstteki arama kutusuyla adres arayabilirsiniz.</p></div>
@@ -1092,7 +1092,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', async()=>{
     try{
       if(window.caches){for(const k of await caches.keys()){if(k.startsWith('rotadefteri-'))await caches.delete(k)}}
-      const reg=await navigator.serviceWorker.register('./sw.js?v=9.12.0',{updateViaCache:'none'});
+      const reg=await navigator.serviceWorker.register('./sw.js?v=9.13.0',{updateViaCache:'none'});
       await reg.update();
       if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'})})});
@@ -2434,6 +2434,131 @@ body{min-height:100dvh!important;overscroll-behavior-y:none}
 })();
 </script>
 
+
+
+<style id="rd-v913-today-google-current-style">
+/* v9.13 — Günün rotası, Google Maps kalan duraklar ve durak GPS seçimi. Harita motoruna dokunmaz. */
+.rd-app-icon-btn.today{transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+.rd-app-icon-btn.today.rd-today-selected{background:rgba(214,157,17,.26)!important;border-color:rgba(255,215,88,.72)!important;color:#ffd85b!important;box-shadow:0 0 0 1px rgba(255,220,102,.12),0 6px 18px rgba(171,118,0,.18)!important}
+.rd-app-icon-btn.today.rd-today-selected:active{transform:scale(.96)}
+.rd-route-stop-google{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;width:36px!important;height:36px!important;min-width:36px!important}
+.rd-route-stop-google img{width:20px!important;height:20px!important;display:block!important}
+.rd-current-location-field{margin-top:8px!important}
+.rd-current-location-btn{width:100%;min-height:44px;border:1px solid rgba(46,175,255,.38);border-radius:13px;background:rgba(10,116,184,.18);color:#dff6ff;font:inherit;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+.rd-current-location-btn:disabled{opacity:.55;cursor:wait}
+.rd-current-location-field small{display:block;margin-top:6px;line-height:1.35}
+@media(max-width:520px){.rd-route-stop-actions{gap:4px!important}.rd-route-stop-google{width:34px!important;height:34px!important;min-width:34px!important}.rd-route-stop-google img{width:19px!important;height:19px!important}}
+</style>
+<script id="rd-v913-today-google-current-runtime">
+(function(){
+  window.RD_BUILD='9.13.0-today-google-current-location-fix';
+  document.body.dataset.build=window.RD_BUILD;
+  let startupTodayOpened=false;
+
+  function selectedTodayId(){return String(db?.settings?.todayRouteId||'').trim()}
+  function todayRoute(){const id=selectedTodayId();return id?(db.routes||[]).find(r=>r.id===id)||null:null}
+  function validStopV913(s){return s&&Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng))}
+  function pendingStopsV913(r){
+    const resolved=new Set([...(r?.completedStopIds||[]),...(r?.skippedStopIds||[])]);
+    return (r?.stopIds||[]).filter(id=>!resolved.has(id)).map(id=>db.stops.find(s=>s.id===id)).filter(validStopV913);
+  }
+  function refreshTodayStar(rid){
+    const root=document.getElementById('routeDetailContent');if(!root)return;
+    const btn=root.querySelector('.rd-app-icon-btn.today');if(!btn)return;
+    const active=selectedTodayId()===rid;
+    btn.classList.toggle('rd-today-selected',active);
+    btn.textContent=active?'★':'☆';
+    btn.title=active?'Günün rotasından çıkar':'Günün rotası yap';
+    btn.setAttribute('aria-label',btn.title);
+    btn.setAttribute('aria-pressed',String(active));
+  }
+
+  window.setRouteAsToday=function(rid){
+    const r=(db.routes||[]).find(x=>x.id===rid);if(!r)return toast('Rota bulunamadı');
+    db.settings=db.settings||{};
+    const removing=selectedTodayId()===rid;
+    db.settings.todayRouteId=removing?'':rid;
+    persist();
+    try{renderRoutes()}catch(_){}
+    if(currentRouteId===rid){try{renderRouteDetailPage(rid)}catch(_){} }
+    toast(removing?'Günün rotası işareti kaldırıldı':'Günün rotası seçildi');
+  };
+
+  window.openTodayRoute=function(){
+    const r=todayRoute();
+    if(!r)return toast('Önce bir rotayı ☆ ile Günün Rotası olarak seçin');
+    if(!(r.stopIds||[]).length)return toast('Günün rotasında durak yok');
+    if(!pendingStopsV913(r).length){viewRoute(r.id);return toast('Günün rotasındaki tüm duraklar işlendi')}
+    openNavigation(r.id);
+  };
+
+  // Google Maps: mevcut konum -> kalan 1. durak -> kalan diğer duraklar.
+  // Tamamlanan (✓) ve gidilmedi (×) duraklar dışa aktarılmaz.
+  window.openGoogleMapsNavigation=function(routeId){
+    const r=(db.routes||[]).find(x=>x.id===routeId);if(!r)return toast('Rota bulunamadı');
+    const pts=pendingStopsV913(r);
+    if(!pts.length)return toast('Google Haritalar için bekleyen durak kalmadı');
+    const destination=Number(pts[pts.length-1].lat)+','+Number(pts[pts.length-1].lng);
+    const waypoints=pts.slice(0,-1).map(s=>Number(s.lat)+','+Number(s.lng)).join('|');
+    let url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination)+'&travelmode=driving&dir_action=navigate';
+    if(waypoints)url+='&waypoints='+encodeURIComponent(waypoints);
+    window.open(url,'_blank','noopener');
+  };
+  window.openRouteInGoogleMaps=window.openGoogleMapsNavigation;
+
+  // Rota detayındaki her durakta Google Maps simgesi.
+  window.renderRouteStopCompact=function(r,sid,i,done,skipped){
+    const st=db.stops.find(x=>x.id===sid),isDone=done.has(sid),isSkipped=skipped.has(sid),state=isDone?'done':isSkipped?'skipped':'',note=(r.stopNotes?.[sid]||st?.note||'').trim(),seg=segmentToStop(r,i),region=stopRegionLabel(st);
+    return `<div class="route-stop-row ${state}"><button class="rd-note-left ${note?'has-note':''}" title="Teslimat notu" onclick="openRouteNote('${r.id}','${sid}')">📎</button><span class="route-num2">${isDone?'✓':isSkipped?'×':i+1}</span><div class="route-stop-main"><b>${esc(st?.name||'Silinmiş durak')}</b><small>${esc(region)}${st?.contactName?' • '+esc(st.contactName):''}${st?.contactPhone?' • '+esc(st.contactPhone):''}</small></div><div class="eta-box rd-eta"><small>${i?'MESAFE':'BAŞLANGIÇ'}</small><b>${i?formatDistance(seg.distance):'0 km'}</b><em>◷ ${estimateRouteStopEta(r,i)}</em></div><div class="route-stop-actions rd-route-stop-actions"><button class="mini-btn rd-route-stop-google google" title="Google Haritalar" aria-label="${esc(st?.name||'Durak')} Google Haritalar" onclick="openStopInGoogleMaps('${sid}')"><img src="./icons/google-maps.svg" alt=""></button><button class="mini-btn ok" title="Gidildi" onclick="setStopState('${r.id}','${sid}','done')">✓</button><button class="mini-btn no" title="Gidilmedi" onclick="setStopState('${r.id}','${sid}','skipped')">×</button><button class="mini-btn more" title="Durak işlemleri" onclick="openStopActions('${r.id}','${sid}')">☰</button></div>${note?`<div class="rd-stop-note-wide">📎 ${esc(note)}</div>`:''}</div>`;
+  };
+
+  // Var olan rota detayını koru, sadece yıldız durumunu senkronize et.
+  const prevRenderDetail=window.renderRouteDetailPage;
+  if(typeof prevRenderDetail==='function')window.renderRouteDetailPage=function(id){const out=prevRenderDetail.apply(this,arguments);refreshTodayStar(id);return out};
+
+  // Günün rotası silinirse seçim de temizlensin.
+  const prevDeleteRoute=window.deleteRoute;
+  if(typeof prevDeleteRoute==='function')window.deleteRoute=function(id){const was=selectedTodayId()===id;const out=prevDeleteRoute.apply(this,arguments);if(was&&!db.routes.some(r=>r.id===id)){db.settings.todayRouteId='';persist()}return out};
+  const prevDeleteDetail=window.deleteRouteFromDetail;
+  if(typeof prevDeleteDetail==='function')window.deleteRouteFromDetail=function(id){const was=selectedTodayId()===id;const out=prevDeleteDetail.apply(this,arguments);if(was&&!db.routes.some(r=>r.id===id)){db.settings.todayRouteId='';persist()}return out};
+
+  // Durak ekleme/düzenlemede telefonun gerçek konumunu seç.
+  window.useCurrentLocationForStop=async function(){
+    const btn=document.getElementById('useCurrentStopLocationBtn');
+    if(btn){btn.disabled=true;btn.textContent='◎ Konum alınıyor…'}
+    try{
+      let pos=null;
+      if(window.V66?.lastPos&&Date.now()-Number(V66.lastGpsAt||0)<120000)pos={lat:Number(V66.lastPos.lat),lng:Number(V66.lastPos.lng)};
+      if(!pos||!Number.isFinite(pos.lat)||!Number.isFinite(pos.lng))pos=await getCurrentPositionOnce();
+      const lat=Number(pos.lat),lng=Number(pos.lng);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))throw new Error('Konum alınamadı');
+      document.getElementById('stopLat').value=lat.toFixed(7);document.getElementById('stopLng').value=lng.toFixed(7);
+      if(pickerMap){setPicker(lat,lng);pickerMap.setView?.([lat,lng],17)}
+      else if(googlePickerMap){setPickerGoogle(lat,lng);googlePickerMap.setZoom?.(17)}
+      setTimeout(()=>{try{if(pickerMap){setPicker(lat,lng);pickerMap.setView?.([lat,lng],17);pickerMap.invalidateSize?.()}}catch(_){}},120);
+      toast('Mevcut konum durak konumu olarak seçildi');
+    }catch(e){console.warn('Mevcut konum seçilemedi',e);toast(e?.code===1?'Konum izni verilmedi':'Mevcut konum alınamadı')}
+    finally{if(btn){btn.disabled=false;btn.textContent='◎ Mevcut konumu kullan'}}
+  };
+
+  // Uygulama açılışında seçilmiş Günün Rotasını doğrudan harita/navigasyon arayüzünde aç.
+  const prevStartup=window.rdApplyStartupView;
+  if(typeof prevStartup==='function')window.rdApplyStartupView=function(force=false){
+    const gate=document.getElementById('authGate');
+    const r=todayRoute();
+    if(!startupTodayOpened&&r&&!(gate?.classList.contains('open'))){
+      startupTodayOpened=true;V66.startupApplied=true;
+      setTimeout(()=>{if(pendingStopsV913(r).length)openNavigation(r.id);else{showView('routeDetailPage');renderRouteDetailPage(r.id)}},70);
+      return;
+    }
+    return prevStartup.apply(this,arguments);
+  };
+
+  // Eski/bozuk bir Günün Rotası kimliği varsa temizle.
+  if(selectedTodayId()&&!todayRoute()){db.settings.todayRouteId='';persist()}
+  if(currentRouteId)try{refreshTodayStar(currentRouteId)}catch(_){}
+})();
+</script>
 
 </body>
 </html>
