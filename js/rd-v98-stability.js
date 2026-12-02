@@ -2,36 +2,24 @@
 'use strict';
 const S=window.RD98=window.RD98||{
   smooth:null,offRouteHits:0,lastRerouteAt:0,lastWarnStop:null,lastPromptStop:null,
-  lastTravelPos:null,lastTravelPersist:0,bulkMode:false,bulkSelected:new Set(),lastSyncText:''
+  lastTravelPos:null,lastTravelPersist:0,bulkMode:false,bulkSelected:new Set()
 };
-window.RD_BUILD='9.8.0-stability-suite';
+window.RD_BUILD='9.12.0-local-only-persistence-fix';
 document.body.dataset.build=window.RD_BUILD;
 
 function addStyles(){
   if(document.getElementById('rd-v98-style'))return;
   const s=document.createElement('style');s.id='rd-v98-style';s.textContent=`
-  .rd-sync-indicator{position:fixed;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:4500;padding:6px 9px;border-radius:999px;background:rgba(8,25,40,.86);border:1px solid rgba(93,172,224,.28);color:#9edcff;font-size:10px;font-weight:800;letter-spacing:.02em;backdrop-filter:blur(10px);pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.22)}
-  body[data-view="navigationPage"] .rd-sync-indicator{display:none}.rd-sync-indicator.ok{color:#78efb6}.rd-sync-indicator.warn{color:#ffd86d}.rd-sync-indicator.bad{color:#ff8d9b}
   .rd-stop-bulk-toggle{width:42px;height:42px;border-radius:13px;border:1px solid rgba(94,161,219,.22);background:rgba(255,255,255,.055);color:#8ddfff;font-weight:900;font-size:18px;display:grid;place-items:center}.rd-stop-bulk-toggle.active{background:#168cff;color:#fff;border-color:#36a6ff}
   .rd-bulk-stop-toolbar{position:sticky;top:8px;z-index:25;display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 12px;padding:9px 10px;border-radius:14px;background:rgba(7,24,40,.95);border:1px solid rgba(74,158,216,.28);box-shadow:0 10px 26px rgba(0,0,0,.24);backdrop-filter:blur(12px)}
   .rd-bulk-stop-toolbar[hidden]{display:none!important}.rd-bulk-stop-toolbar b{margin-right:auto;color:#92dcff;font-size:12px}.rd-bulk-stop-toolbar button{height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(98,154,202,.22);background:rgba(255,255,255,.055);color:#eaf7ff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:5px}.rd-bulk-stop-toolbar button img{width:17px;height:17px}.rd-bulk-stop-toolbar button.danger{color:#ff98a4;border-color:rgba(255,92,110,.32)}
   .rd-stop-compact.rd-bulk-mode{position:relative;padding-left:52px!important}.rd-bulk-check{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:24px;height:24px;accent-color:#168cff}.rd-stop-compact.rd-bulk-selected{outline:2px solid rgba(39,167,255,.55);background:rgba(19,115,184,.12)!important}.rd-stop-compact.rd-bulk-mode .rd-stop-compact-actions{opacity:.32;pointer-events:none}
   .rd-route-copy-btn{color:#9fe8ff!important}.rd-history-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.rd-history-summary>div{padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(98,147,192,.14)}.rd-history-summary small,.rd-history-summary b{display:block}.rd-history-summary small{font-size:9px;color:#7896b4;text-transform:uppercase;letter-spacing:.07em}.rd-history-summary b{font-size:17px;color:#f1f9ff;margin-top:4px}
   .rd-gps-quality{position:absolute;left:12px;bottom:calc(174px + env(safe-area-inset-bottom));z-index:20;padding:5px 8px;border-radius:10px;background:rgba(5,20,33,.78);border:1px solid rgba(82,153,208,.20);font-size:9px;color:#8dcce9;pointer-events:none}.rd-gps-quality.bad{color:#ffbb70}
-  @media(max-width:430px){.rd-sync-indicator{right:8px;bottom:calc(86px + env(safe-area-inset-bottom))}.rd-history-summary{grid-template-columns:1fr 1fr 1fr}.rd-bulk-stop-toolbar button{padding:0 8px}}
+  @media(max-width:430px){.rd-history-summary{grid-template-columns:1fr 1fr 1fr}.rd-bulk-stop-toolbar button{padding:0 8px}}
   `;document.head.appendChild(s);
 }
 addStyles();
-
-function syncChip(text,cls=''){
-  const el=document.getElementById('rdSyncIndicator');if(!el)return;
-  el.className='rd-sync-indicator '+cls;el.textContent=text;S.lastSyncText=text;
-}
-const oldSetStatus=window.setStatus;
-if(typeof oldSetStatus==='function')window.setStatus=function(msg){const out=oldSetStatus.apply(this,arguments);const t=String(msg||'');if(!navigator.onLine)syncChip('● Çevrimdışı','warn');else if(/hazır|senkronizasyon hazır/i.test(t))syncChip('✓ Bulutta','ok');else if(/kaydediliyor|kontrol ediliyor|yükleniyor|arka planda/i.test(t))syncChip('↻ Buluta kaydediliyor','warn');else if(/misafir|yalnızca bu cihazda/i.test(t))syncChip('● Cihazda','');else if(/başarısız|hata|ulaşılamıyor|reddedildi/i.test(t))syncChip('! Bulut hatası','bad');return out};
-window.addEventListener('offline',()=>syncChip('● Çevrimdışı','warn'));
-window.addEventListener('online',()=>{syncChip('↻ Bulut kontrolü','warn');setTimeout(()=>window.rdSyncNow?.().then(()=>syncChip('✓ Bulutta','ok')).catch(()=>syncChip('! Bulut hatası','bad')),450)});
-if(!navigator.onLine)syncChip('● Çevrimdışı','warn');
 
 function ensureSettings(){
   db.settings=db.settings||{};
