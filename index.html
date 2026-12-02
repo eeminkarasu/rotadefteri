@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="rd-build" content="v9.8-stability-suite">
+<meta name="rd-build" content="v9.17-osm-only-navigation">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#020b16">
 <meta name="color-scheme" content="dark">
@@ -18,9 +18,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://routing.openstreetmap.de" crossorigin>
 <link rel="dns-prefetch" href="//routing.openstreetmap.de">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.19.0/dist/maplibre-gl.css">
-<script type="module" src="js/rd-v9-maplibre.mjs"></script>
-<title>RotaDefteri v9.8 — Stabil Navigasyon</title>
+<title>RotaDefteri v9.17 — OSM Navigasyon</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></noscript>
 <style>
@@ -2758,6 +2756,147 @@ body{min-height:100dvh!important;overscroll-behavior-y:none}
   const obs=new MutationObserver(()=>document.getElementById('rdGpsQuality')?.remove());obs.observe(document.getElementById('navigationPage')||document.body,{childList:true,subtree:true});
   window.addEventListener('resize',()=>{if(navTracking&&V66?.lastPos&&navMapProvider==='maplibre')setTimeout(()=>followCamera({lat:V66.lastPos.lat,lng:V66.lastPos.lng},null,true),100)});
   setTimeout(()=>{bindV915Gestures();if(navTracking&&V66?.lastPos&&navMapProvider==='maplibre')followCamera({lat:V66.lastPos.lat,lng:V66.lastPos.lng},null,true)},140);
+})();
+</script>
+
+
+<style id="rd-v917-osm-only-style">
+/* v9.17 — Tek harita motoru: RotaDefteri OSM / Leaflet. */
+#rdGpsQuality,.rd-gps-quality{display:none!important}
+#navigationPage .rd-nav-bottom-v71,#navigationPage .rd-nav-bottom-v914{display:none!important}
+#navMap{overflow:hidden!important;background:#dfe7ec!important}
+#navOsmStage{
+  position:absolute!important;left:50%!important;top:50%!important;
+  width:136vmax!important;height:136vmax!important;min-width:980px!important;min-height:980px!important;
+  transform:translate(-50%,-50%) rotate(0deg);
+  transform-origin:50% 50%!important;will-change:transform;
+  transition:transform .38s cubic-bezier(.22,.61,.36,1);
+  background:#dfe7ec!important;
+}
+#navOsmStage.rd-instant-bearing{transition:none!important}
+#navOsmStage.leaflet-container{font-family:inherit}
+#navOsmStage .leaflet-control-attribution{display:none!important}
+/* Üst HUD: alt HUD'daki süre/varış bilgisi burada. */
+.rd-nav-v71 .rd-nav-head-v96{
+  min-height:86px!important;padding:9px 10px!important;border-radius:24px!important;
+  background:rgba(18,25,31,.58)!important;border:1px solid rgba(255,255,255,.15)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.18)!important;
+  backdrop-filter:blur(18px) saturate(118%)!important;-webkit-backdrop-filter:blur(18px) saturate(118%)!important;
+}
+.rd-nav-target-copy-v96 b{color:#fff!important}.rd-nav-target-copy-v96 small{color:rgba(255,255,255,.78)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.rd-nav-head-v96 .rd-nav-exit-v71,.rd-nav-head-icon-v96{background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.14)!important}
+/* Açılır durak düğmesi panelin parçası gibi görünür. */
+.rd-nav-v71 .rd-nav-head-v96::after{display:none!important}
+.rd-nav-stops-toggle-v96{
+  left:50%!important;bottom:2px!important;transform:translateX(-50%)!important;width:36px!important;height:22px!important;
+  padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  color:rgba(255,255,255,.86)!important;z-index:5!important;
+}
+.rd-nav-chevron-v96{width:9px!important;height:9px!important;border-width:0 2px 2px 0!important}
+#navigationPage.rd-nav-popup-open .rd-nav-head-v96{border-radius:24px 24px 0 0!important;border-bottom-color:transparent!important;box-shadow:none!important}
+#navigationPage.rd-nav-popup-open #navStopsToggle{display:flex!important;bottom:1px!important}
+.rd-nav-stops-popup-v96{
+  top:calc(env(safe-area-inset-top) + 96px)!important;left:16px!important;right:16px!important;border-radius:0 0 24px 24px!important;border-top:0!important;
+  background:rgba(18,25,31,.76)!important;border-color:rgba(255,255,255,.13)!important;box-shadow:0 18px 34px rgba(0,0,0,.20)!important;
+  backdrop-filter:blur(20px) saturate(118%)!important;-webkit-backdrop-filter:blur(20px) saturate(118%)!important;
+}
+.rd-nav-upcoming-row-v96{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.075)!important}
+.rd-nav-upcoming-row-v96.current{background:rgba(31,166,255,.12)!important}
+/* Ortala sadece kullanıcı haritaya dokunduktan sonra görünür. */
+.rd-nav-recenter-v914{right:16px!important;bottom:calc(20px + env(safe-area-inset-bottom))!important;background:rgba(15,23,30,.68)!important;border-color:rgba(255,255,255,.16)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+.rd-nav-recenter-v914[hidden]{display:none!important}
+@media(max-width:430px){
+  .rd-nav-v71 .rd-nav-head-v96{left:10px!important;right:10px!important;min-height:82px!important;padding:8px!important}
+  .rd-nav-stops-popup-v96{left:10px!important;right:10px!important;top:calc(env(safe-area-inset-top) + 92px)!important}
+  .rd-nav-recenter-v914{right:13px!important;bottom:calc(18px + env(safe-area-inset-bottom))!important}
+}
+</style>
+<script id="rd-v917-osm-only-runtime">
+(function(){
+  window.RD_BUILD='9.17.0-osm-only-navigation';document.body.dataset.build=window.RD_BUILD;
+  /* MapLibre yolunu kesin olarak kapat. Eski fonksiyonlar çağrılsa bile hemen OSM'ye düşer. */
+  window.loadRDMapLibre=function(){return Promise.reject(new Error('RotaDefteri OSM modu aktif'))};
+  const S=window.RDOSM17=window.RDOSM17||{bearing:null,zoom:null,suppressUntil:0,stage:null,host:null,pointerBound:false,lastPos:null};
+  function rad(v){return Number(v)*Math.PI/180}
+  function meters(a,b){const R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng),la1=rad(a.lat),la2=rad(b.lat);const h=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
+  function bearing(a,b){const la1=rad(a.lat),la2=rad(b.lat),d=rad(b.lng-a.lng),y=Math.sin(d)*Math.cos(la2),x=Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(d);return (Math.atan2(y,x)*180/Math.PI+360)%360}
+  function destination(p,bearingDeg,distanceM){const R=6371000,br=rad(bearingDeg),lat1=rad(p.lat),lon1=rad(p.lng),dr=distanceM/R;const lat2=Math.asin(Math.sin(lat1)*Math.cos(dr)+Math.cos(lat1)*Math.sin(dr)*Math.cos(br));const lon2=lon1+Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(lat1),Math.cos(dr)-Math.sin(lat1)*Math.sin(lat2));return {lat:lat2*180/Math.PI,lng:((lon2*180/Math.PI+540)%360)-180}}
+  function smooth(from,to,f=.72){if(!Number.isFinite(to))return Number.isFinite(from)?from:0;if(!Number.isFinite(from))return to;const d=((to-from+540)%360)-180;return (from+d*f+360)%360}
+  function collectLatLngs(layer,out=[]){
+    if(!layer)return out;
+    try{const ls=layer.getLayers?.();if(Array.isArray(ls)&&ls.length){ls.forEach(x=>collectLatLngs(x,out));return out}}catch(_){}
+    try{const ll=layer.getLatLngs?.();if(Array.isArray(ll)){(function walk(a){for(const x of a){if(Array.isArray(x))walk(x);else if(x&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lng)))out.push([Number(x.lng),Number(x.lat)])}})(ll)}}catch(_){}
+    return out;
+  }
+  function routeCoords(){
+    let c=collectLatLngs(typeof navApproachPolyline!=='undefined'?navApproachPolyline:null,[]);if(c.length>1)return c;
+    c=collectLatLngs(typeof navPolyline!=='undefined'?navPolyline:null,[]);if(c.length>1)return c;
+    const r=typeof currentNavRoute==='function'?currentNavRoute():null,g=r?.geometry?.coordinates;
+    if(Array.isArray(g)&&g.length>1)return g.map(x=>[Number(x[0]),Number(x[1])]).filter(x=>Number.isFinite(x[0])&&Number.isFinite(x[1]));
+    return [];
+  }
+  function routeBearingAt(pos){
+    const cc=routeCoords();if(!pos||cc.length<2)return null;
+    let best=Infinity,idx=0;for(let i=0;i<cc.length;i++){const d=meters(pos,{lat:cc[i][1],lng:cc[i][0]});if(d<best){best=d;idx=i}}
+    const start={lat:cc[idx][1],lng:cc[idx][0]},speed=Math.max(0,Number(V66?.displayedSpeed)||0),look=Math.max(38,Math.min(135,48+speed*1.08));
+    let j=idx,total=0,prev=start;while(j<cc.length-1&&total<look){j++;const cur={lat:cc[j][1],lng:cc[j][0]};total+=meters(prev,cur);prev=cur}
+    if(j<=idx&&idx<cc.length-1)j=idx+1;const end={lat:cc[Math.min(j,cc.length-1)][1],lng:cc[Math.min(j,cc.length-1)][0]};
+    const b=bearing(start,end);return Number.isFinite(b)?b:null;
+  }
+  function desiredBearing(pos,heading){
+    const rb=routeBearingAt(pos);if(Number.isFinite(rb))return rb;
+    const r=typeof currentNavRoute==='function'?currentNavRoute():null,t=r&&typeof currentTarget==='function'?currentTarget(r):null;
+    if(t&&pos)return bearing(pos,{lat:Number(t.lat),lng:Number(t.lng)});
+    return Number.isFinite(Number(heading))?Number(heading):(Number.isFinite(V66?.heading)?Number(V66.heading):0);
+  }
+  function wantedZoom(){const sp=Math.max(0,Number(V66?.displayedSpeed)||0);let z=sp<10?17.5:sp<35?17.25:sp<65?17:16.7;const r=typeof currentNavRoute==='function'?currentNavRoute():null,rm=r&&typeof remainingMetrics==='function'?remainingMetrics(r,V66?.lastPos):null;if(Number(rm?.targetDistance)<180)z=Math.max(z,17.5);return z}
+  function stage(){return S.stage||document.getElementById('navOsmStage')}
+  function setStageBearing(b,instant=false){const st=stage();if(!st)return;S.bearing=Number.isFinite(b)?b:0;st.classList.toggle('rd-instant-bearing',!!instant);st.style.transform='translate(-50%,-50%) rotate('+(-S.bearing)+'deg)';if(instant)requestAnimationFrame(()=>st.classList.remove('rd-instant-bearing'))}
+  function hideRecenter(ms=900){S.suppressUntil=Date.now()+ms;const b=document.getElementById('navRecenterFloating');if(b)b.hidden=true}
+  function showRecenter(){if(Date.now()<S.suppressUntil)return;const b=document.getElementById('navRecenterFloating');if(b)b.hidden=false}
+  function enterManual(){if(Date.now()<S.suppressUntil||!navTracking)return;navTracking=false;setStageBearing(0,true);showRecenter()}
+  function bindPointerControls(){const h=document.getElementById('navMap');if(!h||S.host===h&&S.pointerBound)return;S.host=h;S.pointerBound=true;['pointerdown','wheel','dblclick'].forEach(type=>h.addEventListener(type,enterManual,{capture:true,passive:true}))}
+  function applyCamera(pos,heading,instant=false){
+    if(!navMap||navMapProvider!=='leaflet'||!navTracking||!pos)return;
+    const raw=desiredBearing(pos,heading),cur=Number.isFinite(S.bearing)?S.bearing:raw,b=smooth(cur,raw,instant?1:.76);S.lastPos={lat:Number(pos.lat),lng:Number(pos.lng)};
+    const speed=Math.max(0,Number(V66?.displayedSpeed)||0),aheadM=Math.max(42,Math.min(115,52+speed*.72)),ahead=destination(S.lastPos,b,aheadM),z=wantedZoom();
+    S.bearing=b;S.zoom=Number.isFinite(S.zoom)?S.zoom+(z-S.zoom)*(instant?1:.42):z;
+    try{const curz=Number(navMap.getZoom?.()||S.zoom);if(Math.abs(curz-S.zoom)>.12)navMap.setZoom(S.zoom,{animate:!instant});navMap.panTo([ahead.lat,ahead.lng],{animate:!instant,duration:instant?0:.34,noMoveStart:true})}catch(_){try{navMap.setView([ahead.lat,ahead.lng],S.zoom,{animate:!instant})}catch(__){}}
+    setStageBearing(b,instant);try{setArrowHeading(b)}catch(_){}
+  }
+  function updateTopInfo(r,pos){
+    if(!r)return;let rm=null;try{rm=remainingMetrics(r,pos||V66?.lastPos)}catch(_){}
+    let next=null;try{const done=new Set(r.completedStopIds||[]),skip=new Set(r.skippedStopIds||[]);for(let i=Math.max(0,navIndex+1);i<(r.stopIds||[]).length;i++){const id=r.stopIds[i];if(done.has(id)||skip.has(id))continue;next=db.stops.find(x=>x.id===id);if(next)break}}catch(_){}
+    const mins=Number.isFinite(Number(rm?.duration))?Math.max(0,Math.round(Number(rm.duration)/60)):null,eta=mins!==null?new Date(Date.now()+Number(rm.duration)*1000).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):null;
+    const parts=['Sonraki durak: '+(next?.name||'—')];if(mins!==null)parts.push(mins+' dk');if(eta)parts.push('Varış '+eta);const m=document.getElementById('navNextMeta');if(m)m.textContent=parts.join(' • ')
+  }
+  /* Navigasyon artık daima RotaDefteri OSM / Leaflet ile açılır. */
+  window.initNavigation=async function(r){
+    ensureV66Settings();const hadWatch=navWatchId!==null;destroyNavigationMap();V66.approachTargetId=null;V66.approachPos=null;S.bearing=null;S.zoom=null;S.stage=null;S.pointerBound=false;hideRecenter(1300);
+    document.getElementById('navigationPage')?.classList.toggle('rd-direct-nav',!!r?._direct);const pts=r.stopIds.map(id=>db.stops.find(s=>s.id===id)).filter(Boolean);if(!pts.length)return;
+    const target=currentTarget(r)||pts[0],center=V66.lastPos?{lat:Number(V66.lastPos.lat),lng:Number(V66.lastPos.lng)}:{lat:Number(target.lat),lng:Number(target.lng)},zoom=V66.lastPos?17.25:15;
+    const host=document.getElementById('navMap');if(!host)return;host.innerHTML='';const st=document.createElement('div');st.id='navOsmStage';host.appendChild(st);S.stage=st;
+    navMap=L.map(st,{zoomControl:false,attributionControl:false,zoomSnap:.25,zoomDelta:.25,wheelPxPerZoomLevel:80,preferCanvas:true,fadeAnimation:true,zoomAnimation:true,markerZoomAnimation:true}).setView([center.lat,center.lng],zoom);
+    L.tileLayer(tileUrl(),{maxZoom:19,updateWhenIdle:false,keepBuffer:4,crossOrigin:true,attribution:'© OpenStreetMap katkıcıları'}).addTo(navMap);navMapProvider='leaflet';
+    bindPointerControls();drawNavigationRoute(r);document.getElementById('navRouteName').textContent=r.name;updateNavPanel(r,V66.lastPos);updateTopInfo(r,V66.lastPos);
+    setTimeout(()=>{try{navMap.invalidateSize(false)}catch(_){}},60);
+    if(V66.lastPos){const hd=Number.isFinite(V66.heading)?V66.heading:guidanceBearing(r,V66.lastPos);const follow=navTracking;navTracking=false;animateNavMarker(V66.lastPos.lat,V66.lastPos.lng,hd);navTracking=follow;await updateApproachRoute(r,V66.lastPos,true);navTracking=true;applyCamera(V66.lastPos,hd,true)}else primeNavigationPosition(r);
+    if(db.settings.liveTracking!==false){startLiveTracking();if(hadWatch)toast('Canlı konum takibi devam ediyor')}else{const sp=document.getElementById('navSpeed');if(sp)sp.textContent='—'}
+    speakNav('Navigasyon başladı. Hedef '+(target?.name||''));
+  };
+  const prevAnimate=window.animateNavMarker;
+  window.animateNavMarker=function(lat,lng,heading){const follow=!!navTracking;navTracking=false;const out=prevAnimate.apply(this,arguments);navTracking=follow;if(follow&&navMapProvider==='leaflet')applyCamera({lat:Number(lat),lng:Number(lng)},heading,false);return out};
+  const prevApproach=window.updateApproachRoute;
+  window.updateApproachRoute=async function(r,pos,force){const out=await prevApproach.apply(this,arguments);if(navTracking&&navMapProvider==='leaflet'&&pos)applyCamera({lat:Number(pos.lat),lng:Number(pos.lng)},V66?.heading,false);return out};
+  const prevPanel=window.updateNavPanel;
+  window.updateNavPanel=function(r,pos){const out=prevPanel.apply(this,arguments);try{updateTopInfo(r,pos)}catch(_){}return out};
+  window.centerNavigation=function(e){try{e?.preventDefault?.();e?.stopPropagation?.()}catch(_){}navTracking=true;S.bearing=null;S.zoom=null;hideRecenter(1200);const p=V66?.lastPos?{lat:Number(V66.lastPos.lat),lng:Number(V66.lastPos.lng)}:null;if(p){applyCamera(p,V66?.heading,true);return}const r=typeof currentNavRoute==='function'?currentNavRoute():null,t=r&&typeof currentTarget==='function'?currentTarget(r):null;if(t){try{navMap.setView([Number(t.lat),Number(t.lng)],16,{animate:true});setStageBearing(0,true)}catch(_){}}};
+  const btn=document.getElementById('navRecenterFloating');if(btn){btn.onclick=window.centerNavigation;btn.addEventListener('pointerdown',e=>e.stopPropagation(),{capture:true})}
+  document.getElementById('rdGpsQuality')?.remove();new MutationObserver(()=>document.getElementById('rdGpsQuality')?.remove()).observe(document.getElementById('navigationPage')||document.body,{childList:true,subtree:true});
+  /* Planla/Sırala mini haritası da MapLibre beklemeden doğrudan mevcut Leaflet yedeğine geçsin. */
+  try{if(window.RDPlanMap?.map&&window.RDPlanMap.provider==='maplibre'){window.RDPlanMap.map.remove?.();window.RDPlanMap.map=null;window.RDPlanMap.provider=null}}catch(_){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.classList.contains('nav-active')){bindPointerControls();if(navTracking&&V66?.lastPos)setTimeout(()=>applyCamera(V66.lastPos,V66?.heading,true),80)}});
+  window.addEventListener('resize',()=>{if(document.body.classList.contains('nav-active')){try{navMap?.invalidateSize?.(false)}catch(_){}if(navTracking&&V66?.lastPos)setTimeout(()=>applyCamera(V66.lastPos,V66?.heading,true),100)}});
 })();
 </script>
 
