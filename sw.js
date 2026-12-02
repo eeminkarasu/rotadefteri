@@ -1,4 +1,4 @@
-const BUILD='20261202-navigation-rotation-camera';
+const BUILD='20261202-navigation-stop-chevron';
 const SHELL_CACHE='rotadefteri-shell-'+BUILD;
 const RUNTIME_CACHE='rotadefteri-runtime-'+BUILD;
 const SHELL=['./','./index.html','./rotadefteri.html','./firebase-config.js','./manifest.webmanifest','./js/app-stability.js','./js/navigation-motion.js','./js/leaflet.min.js','./js/leaflet-rotate.umd.min.js','./js/leaflet.css','./icons/layers.png','./icons/layers-2x.png','./icons/marker-icon.png','./icons/marker-icon-2x.png','./icons/marker-shadow.png','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png','./icons/brand-mark.svg','./icons/nav-arrow.svg','./icons/phone.svg','./icons/note.svg','./icons/google-maps.svg'];
